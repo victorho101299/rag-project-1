@@ -11,7 +11,7 @@
       "part_lookup_hit_at_5": 0.1111,
       "wrong_model_rate": 0.4385,
       "abstention_accuracy": 0.0,
-      "avg_latency_ms": 43.9,
+      "avg_latency_ms": 47.4,
       "category_hit_at_5": {
         "exact_part_lookup": 0.1111,
         "single_model_troubleshooting": 0.6,
@@ -27,7 +27,7 @@
       "part_lookup_hit_at_5": 0.8889,
       "wrong_model_rate": 0.4538,
       "abstention_accuracy": 0.0,
-      "avg_latency_ms": 154.6,
+      "avg_latency_ms": 153.7,
       "category_hit_at_5": {
         "exact_part_lookup": 0.8889,
         "single_model_troubleshooting": 0.7,
@@ -36,51 +36,35 @@
       }
     },
     {
-      "preset_id": "v3_contextual",
-      "stage": "3. + Contextual Retrieval",
-      "hit_at_5": 0.9231,
-      "mrr_at_5": 0.7897,
-      "part_lookup_hit_at_5": 1.0,
-      "wrong_model_rate": 0.2538,
-      "abstention_accuracy": 0.0,
-      "avg_latency_ms": 154.9,
-      "category_hit_at_5": {
-        "exact_part_lookup": 1.0,
-        "single_model_troubleshooting": 1.0,
-        "cross_model_comparison": 0.5,
-        "colloquial_symptom": 1.0
-      }
-    },
-    {
-      "preset_id": "v4_multi_query",
-      "stage": "4. + Multi-Query & Routing",
-      "hit_at_5": 0.9231,
-      "mrr_at_5": 0.8058,
-      "part_lookup_hit_at_5": 1.0,
+      "preset_id": "v3_multi_query",
+      "stage": "3. + Multi-Query & Routing",
+      "hit_at_5": 0.8462,
+      "mrr_at_5": 0.7513,
+      "part_lookup_hit_at_5": 0.8889,
       "wrong_model_rate": 0.0,
       "abstention_accuracy": 0.75,
-      "avg_latency_ms": 690.1,
+      "avg_latency_ms": 607.6,
       "category_hit_at_5": {
-        "exact_part_lookup": 1.0,
-        "single_model_troubleshooting": 1.0,
-        "cross_model_comparison": 0.5,
+        "exact_part_lookup": 0.8889,
+        "single_model_troubleshooting": 0.8,
+        "cross_model_comparison": 0.75,
         "colloquial_symptom": 1.0
       }
     },
     {
-      "preset_id": "v5_full",
-      "stage": "5. + Cross-Encoder Rerank (Full)",
-      "hit_at_5": 0.9615,
-      "mrr_at_5": 0.8635,
+      "preset_id": "v4_full",
+      "stage": "4. + Cross-Encoder Rerank (Full)",
+      "hit_at_5": 0.8846,
+      "mrr_at_5": 0.7821,
       "part_lookup_hit_at_5": 1.0,
       "wrong_model_rate": 0.0,
       "abstention_accuracy": 1.0,
-      "avg_latency_ms": 3525.1,
+      "avg_latency_ms": 3265.4,
       "category_hit_at_5": {
         "exact_part_lookup": 1.0,
         "single_model_troubleshooting": 1.0,
-        "cross_model_comparison": 0.75,
-        "colloquial_symptom": 1.0
+        "cross_model_comparison": 0.5,
+        "colloquial_symptom": 0.6667
       }
     }
   ],
@@ -104,14 +88,14 @@
       "Category": "exact_part_lookup",
       "Query": "What is part number F.1.018.01 on the La Marzocco GS3?",
       "Naive Dense": "MISS",
-      "Full Pipeline": "HIT (#1)"
+      "Full Pipeline": "HIT (#3)"
     },
     {
       "ID": "Q04",
       "Category": "exact_part_lookup",
       "Query": "What is the OEM part number for the Strada S keypad with programming buttons?",
       "Naive Dense": "MISS",
-      "Full Pipeline": "HIT (#1)"
+      "Full Pipeline": "HIT (#2)"
     },
     {
       "ID": "Q05",
@@ -167,7 +151,7 @@
       "Category": "single_model_troubleshooting",
       "Query": "What are the ambient room temperature limits for installing a La Marzocco Linea Classic S?",
       "Naive Dense": "MISS",
-      "Full Pipeline": "HIT (#1)"
+      "Full Pipeline": "HIT (#2)"
     },
     {
       "ID": "Q13",
@@ -223,7 +207,7 @@
       "Category": "cross_model_comparison",
       "Query": "Compare the inlet water supply pressure limits between the La Marzocco Linea PB and Nuova Simonelli Appia Life.",
       "Naive Dense": "MISS",
-      "Full Pipeline": "HIT (#4)"
+      "Full Pipeline": "MISS"
     },
     {
       "ID": "Q21",
@@ -258,7 +242,7 @@
       "Category": "colloquial_symptom",
       "Query": "Our Rancilio Classe 5 won't boot up and espresso barely drips through the portafilter \u2014 what should we check first?",
       "Naive Dense": "MISS",
-      "Full Pipeline": "HIT (#5)"
+      "Full Pipeline": "MISS"
     },
     {
       "ID": "Q26",

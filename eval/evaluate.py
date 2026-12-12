@@ -155,7 +155,7 @@ def run_ablation_benchmark() -> dict[str, Any]:
     for case in golden:
         cid = case["id"]
         naive_c = stage_case_details["v1_naive_dense"][cid]
-        full_c = stage_case_details["v5_full"][cid]
+        full_c = stage_case_details["v4_full"][cid]
         if case.get("expect_abstention"):
             naive_status = "PASS (Refused)" if naive_c["abstention_correct"] else "FAIL (Hallucinated)"
             full_status = "PASS (Refused)" if full_c["abstention_correct"] else "FAIL (Hallucinated)"
@@ -185,7 +185,7 @@ def run_ablation_benchmark() -> dict[str, Any]:
     retriever.client.close()
 
     # Print README-ready Markdown table
-    print("\n### 5-Stage RAG Ablation Benchmark Results\n")
+    print("\n### 4-Stage RAG Ablation Benchmark Results\n")
     print("| Pipeline Stage | Hit@5 | Part Lookup Hit@5 | MRR@5 | Wrong-Model Rate | Out-of-Scope Abstention | Avg Latency |")
     print("|---|---:|---:|---:|---:|---:|---:|")
     for r in summary_rows:

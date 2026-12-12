@@ -76,11 +76,10 @@ DOMAIN_EXPANSIONS: list[tuple[str, str, str]] = [
 
 @dataclass
 class PipelineConfig:
-    """Toggleable RAG stages used both in production UI and 5-stage ablation benchmarks."""
+    """Toggleable RAG stages used both in production UI and 4-stage ablation benchmarks."""
 
     name: str = "full"
     use_hybrid: bool = True
-    use_contextual: bool = True
     use_routing: bool = True
     use_multi_query: bool = True
     use_reranker: bool = True
@@ -93,7 +92,6 @@ ABLATION_PRESETS: dict[str, PipelineConfig] = {
     "v1_naive_dense": PipelineConfig(
         name="1. Naive Dense",
         use_hybrid=False,
-        use_contextual=False,
         use_routing=False,
         use_multi_query=False,
         use_reranker=False,
@@ -101,31 +99,20 @@ ABLATION_PRESETS: dict[str, PipelineConfig] = {
     "v2_hybrid": PipelineConfig(
         name="2. + Hybrid (Dense + BM25)",
         use_hybrid=True,
-        use_contextual=False,
         use_routing=False,
         use_multi_query=False,
         use_reranker=False,
     ),
-    "v3_contextual": PipelineConfig(
-        name="3. + Contextual Retrieval",
+    "v3_multi_query": PipelineConfig(
+        name="3. + Multi-Query & Routing",
         use_hybrid=True,
-        use_contextual=True,
-        use_routing=False,
-        use_multi_query=False,
-        use_reranker=False,
-    ),
-    "v4_multi_query": PipelineConfig(
-        name="4. + Multi-Query & Routing",
-        use_hybrid=True,
-        use_contextual=True,
         use_routing=True,
         use_multi_query=True,
         use_reranker=False,
     ),
-    "v5_full": PipelineConfig(
-        name="5. + Cross-Encoder Rerank (Full)",
+    "v4_full": PipelineConfig(
+        name="4. + Cross-Encoder Rerank (Full)",
         use_hybrid=True,
-        use_contextual=True,
         use_routing=True,
         use_multi_query=True,
         use_reranker=True,
@@ -157,7 +144,6 @@ class RetrievedChunk:
     part_numbers: list[str]
     has_safety_warning: bool
     raw_text: str
-    context_header: str
     rrf_score: float = 0.0
     rerank_score: float | None = None
     pre_rerank_rank: int = 0
@@ -263,13 +249,6 @@ def route_query(query: str, model_override: str | None = None) -> RoutingDecisio
 
 def expand_queries_rule_based(query: str, routing: RoutingDecision) -> list[str]:
     """Generate 3 targeted sub-queries (original + technical manual + parts catalog)."""
-    manifest_map = load_manifest().by_id()
-    model_prefix = " ".join(
-        f"{manifest_map[mid].manufacturer} {manifest_map[mid].model_name}"
-        for mid in routing.target_models
-        if mid in manifest_map
-    ).strip()
-
     lower_q = query.lower()
     tech_terms: list[str] = []
     parts_terms: list[str] = []
@@ -283,8 +262,20 @@ def expand_queries_rule_based(query: str, routing: RoutingDecision) -> list[str]
         tech_terms.append("operating manual troubleshooting procedure specifications safety")
         parts_terms.append("spare parts catalog assembly OEM part code component")
 
-    q_tech = f"{model_prefix} {query} {tech_terms[0]}".strip()
-    q_parts = f"{model_prefix} {' '.join(routing.detected_skus)} {query} {parts_terms[0]}".strip()
+    # Strip already-routed brand/model names from expansion queries so BM25/dense
+    # focus on technical terms rather than cover/title pages (model_id filter scopes models).
+    core_q = query.strip()
+    if routing.target_models:
+        manifest_map = load_manifest().by_id()
+        for mid in routing.target_models:
+            if mid in manifest_map:
+                m = manifest_map[mid]
+                for token in sorted([m.manufacturer, m.model_name, *m.aliases], key=len, reverse=True):
+                    core_q = re.sub(r"(?i)(?<![a-z0-9])" + re.escape(token) + r"(?![a-z0-9])", " ", core_q)
+    core_q = re.sub(r"\s+", " ", core_q).strip() or query.strip()
+
+    q_tech = f"{core_q} {tech_terms[0]}".strip()
+    q_parts = f"{' '.join(routing.detected_skus)} {core_q} {parts_terms[0]}".strip()
 
     # Deduplicate while preserving order
     sub_queries: list[str] = []
@@ -325,7 +316,7 @@ def expand_queries(query: str, routing: RoutingDecision, llm: LLMClient) -> list
 
 
 class BrewOpsRetriever:
-    """Composable RAG retriever supporting Hybrid Search, Contextual Retrieval, Multi-Query, and Reranking."""
+    """Composable RAG retriever supporting Hybrid Search, Multi-Query Expansion, Routing, and Reranking."""
 
     def __init__(
         self,
@@ -475,7 +466,6 @@ class BrewOpsRetriever:
             part_numbers=list(payload.get("part_numbers", [])),
             has_safety_warning=bool(payload.get("has_safety_warning", False)),
             raw_text=payload.get("raw_text", ""),
-            context_header=payload.get("context_header", ""),
         )
 
     def retrieve(
@@ -485,7 +475,7 @@ class BrewOpsRetriever:
         model_override: str | None = None,
     ) -> RetrievalTrace:
         t0 = time.perf_counter()
-        cfg = config or ABLATION_PRESETS["v5_full"]
+        cfg = config or ABLATION_PRESETS["v4_full"]
         timings: dict[str, float] = {}
 
         # Stage 1: Equipment Routing & SKU Detection
@@ -512,11 +502,7 @@ class BrewOpsRetriever:
                 stage_timings_ms=timings,
             )
 
-        collection = (
-            self.settings.collection_contextual
-            if cfg.use_contextual
-            else self.settings.collection_naive
-        )
+        collection = self.settings.collection_name
 
         # Stage 2: Multi-Query Expansion
         t_stage = time.perf_counter()
@@ -608,14 +594,22 @@ class BrewOpsRetriever:
         # Stage 4: Cross-Encoder Reranking + Diversity + Abstention Check
         t_stage = time.perf_counter()
         if cfg.use_reranker and candidates:
-            docs_for_rerank = [
-                f"{c.context_header}\n{c.raw_text}" if (cfg.use_contextual and c.context_header) else c.raw_text
-                for c in candidates
-            ]
-            raw_scores = list(self.reranker.rerank(query, docs_for_rerank))
+            rerank_query = query
+            if cfg.use_routing and routing.scope == "single_model" and routing.target_models:
+                manifest_map = load_manifest().by_id()
+                m = manifest_map.get(routing.target_models[0])
+                if m:
+                    stripped = query
+                    for token in sorted([m.manufacturer, m.model_name, *m.aliases], key=len, reverse=True):
+                        stripped = re.sub(r"(?i)(?<![a-z0-9])" + re.escape(token) + r"(?![a-z0-9])", " ", stripped)
+                    stripped = re.sub(r"\s+", " ", stripped).strip(" ?,.-:")
+                    if len(stripped) >= 8:
+                        rerank_query = stripped
+            docs_for_rerank = [c.raw_text for c in candidates]
+            raw_scores = list(self.reranker.rerank(rerank_query, docs_for_rerank))
             for ch, score in zip(candidates, raw_scores, strict=True):
-                # Give exact SKU matches a modest lift so exact part tables stay on top
-                sku_lift = 1.25 if ch.exact_sku_match else 0.0
+                # Give exact SKU matches a strong lift so exact part tables stay on top
+                sku_lift = 4.0 if ch.exact_sku_match else 0.0
                 ch.rerank_score = round(float(score) + sku_lift, 4)
 
             candidates.sort(key=lambda c: c.rerank_score if c.rerank_score is not None else -999.0, reverse=True)
@@ -644,7 +638,7 @@ class BrewOpsRetriever:
             elif routing.detected_skus and not any(c.exact_sku_match for c in final_results):
                 # Check if any detected SKU appears literally in top results
                 sku_present = any(
-                    sku.lower() in (c.raw_text + " " + c.context_header).lower()
+                    sku.lower() in c.raw_text.lower()
                     for sku in routing.detected_skus
                     for c in final_results
                 )

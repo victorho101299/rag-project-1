@@ -43,7 +43,7 @@ def main() -> None:
     st.title("☕ BrewOps RAG — Commercial Espresso Equipment Copilot")
     st.caption(
         "Multi-model technical troubleshooting & OEM parts assistant across **8 models / 3 OEMs / 16 public PDFs** — "
-        "featuring **Hybrid Search (Dense + BM25 RRF)**, **Contextual Retrieval**, **Multi-Query Expansion**, and **Cross-Encoder Reranking**."
+        "featuring **Hybrid Search (Dense + BM25 RRF)**, **Multi-Query Expansion & Routing**, and **Cross-Encoder Reranking**."
     )
 
     # Sidebar controls
@@ -66,7 +66,7 @@ def main() -> None:
             options=list(ABLATION_PRESETS.keys()),
             format_func=lambda k: ABLATION_PRESETS[k].name,
             index=len(ABLATION_PRESETS) - 1,
-            help="Compare Naive Dense RAG against the full Hybrid + Contextual + Multi-Query + Reranker pipeline.",
+            help="Compare Naive Dense RAG against the full Hybrid + Multi-Query + Reranker pipeline.",
         )
 
         top_k = st.slider("Top-K Context Chunks", min_value=3, max_value=8, value=5)
@@ -87,7 +87,7 @@ def main() -> None:
         )
 
     tab_chat, tab_eval, tab_corpus = st.tabs(
-        ["🔧 Troubleshoot & Pipeline Trace", "📊 5-Stage Ablation Benchmark", "📚 Indexed OEM Fleet"]
+        ["🔧 Troubleshoot & Pipeline Trace", "📊 4-Stage Ablation Benchmark", "📚 Indexed OEM Fleet"]
     )
 
     with tab_chat:
@@ -106,7 +106,6 @@ def main() -> None:
             cfg = PipelineConfig(
                 name=base_cfg.name,
                 use_hybrid=base_cfg.use_hybrid,
-                use_contextual=base_cfg.use_contextual,
                 use_routing=base_cfg.use_routing,
                 use_multi_query=base_cfg.use_multi_query,
                 use_reranker=base_cfg.use_reranker,
@@ -135,7 +134,7 @@ def main() -> None:
                 st.markdown(answer_resp.answer)
 
             # Live RAG Pipeline Inspector
-            with st.expander("🔍 Live RAG Pipeline Inspector (Routing → Multi-Query → Hybrid RRF → Reranker → Context)", expanded=True):
+            with st.expander("🔍 Live RAG Pipeline Inspector (Routing → Multi-Query → Hybrid RRF → Reranker → Sources)", expanded=True):
                 col_l, col_r = st.columns(2)
                 with col_l:
                     st.markdown("**1. Equipment Router & SKU Detector**")
@@ -176,19 +175,21 @@ def main() -> None:
                         )
                     st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
-                    st.markdown("**4. Contextual Retrieval Chunk Inspector**")
+                    st.markdown("**4. Retrieved Source Chunk Inspector**")
                     for ch in trace.results:
                         with st.expander(
                             f"#{ch.post_rerank_rank} | {ch.manufacturer} {ch.model_name} — {ch.section_title} (p. {ch.page_number})"
                         ):
-                            st.info(ch.context_header or "(No contextual header in Naive mode)")
+                            st.caption(
+                                f"**Document**: {ch.doc_title} | **Subsystem**: `{ch.subsystem}` | **Page**: {ch.page_number}"
+                            )
                             st.code(ch.raw_text, language=None)
                             if ch.part_numbers:
                                 st.caption("Extracted OEM Part Codes: " + ", ".join(f"`{p}`" for p in ch.part_numbers[:15]))
 
     with tab_eval:
         if not settings.eval_results_path.exists():
-            st.info("No evaluation results found yet. Run `uv run python -m eval.evaluate` to generate the 5-stage ablation report.")
+            st.info("No evaluation results found yet. Run `uv run python -m eval.evaluate` to generate the 4-stage ablation report.")
         else:
             eval_data = json.loads(settings.eval_results_path.read_text(encoding="utf-8"))
             summary = eval_data["summary"]
@@ -220,7 +221,7 @@ def main() -> None:
                 f"{(full_row['abstention_accuracy'] - naive_row['abstention_accuracy'])*100:+.1f}%",
             )
 
-            st.subheader("5-Stage Ablation Summary")
+            st.subheader("4-Stage Ablation Summary")
             display_df = df_sum.copy()
             display_df["Hit@5"] = (display_df["hit_at_5"] * 100).map("{:.1f}%".format)
             display_df["Part Lookup Hit@5"] = (display_df["part_lookup_hit_at_5"] * 100).map("{:.1f}%".format)
@@ -237,9 +238,8 @@ def main() -> None:
             short_labels = {
                 "1. Naive Dense": "1. Naive",
                 "2. + Hybrid (Dense + BM25)": "2. +Hybrid",
-                "3. + Contextual Retrieval": "3. +Context",
-                "4. + Multi-Query & Routing": "4. +MQ+Route",
-                "5. + Cross-Encoder Rerank (Full)": "5. +Rerank",
+                "3. + Multi-Query & Routing": "3. +MQ+Route",
+                "4. + Cross-Encoder Rerank (Full)": "4. +Rerank",
             }
             chart_base = df_sum.copy()
             chart_base["short_stage"] = chart_base["stage"].map(lambda s: short_labels.get(s, s))

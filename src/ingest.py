@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import logging
 import re
@@ -16,7 +15,6 @@ from fastembed import SparseTextEmbedding, TextEmbedding
 from qdrant_client import QdrantClient, models
 
 from src.config import DocumentSpec, EquipmentModelSpec, Settings, get_settings, load_manifest
-from src.llm import LLMClient
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 logger = logging.getLogger(__name__)
@@ -124,13 +122,6 @@ class ChunkRecord:
     has_safety_warning: bool
     is_boilerplate: bool
     raw_text: str
-    context_header: str = ""
-
-    @property
-    def contextual_text(self) -> str:
-        if not self.context_header:
-            return self.raw_text
-        return f"{self.context_header}\n\n{self.raw_text}"
 
     def to_payload(self) -> dict[str, Any]:
         return asdict(self)
@@ -327,7 +318,7 @@ def parse_and_chunk_document(
             )
             subsystem = detect_subsystem(text_block, current_section)
 
-            # Deterministic UUIDv5 so chunk_ids match across naive & contextual collections
+            # Deterministic UUIDv5 for reproducible chunk IDs across re-runs
             chunk_key = f"{doc.doc_id}:p{page_num}:c{sub_idx}"
             chunk_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, chunk_key))
 
@@ -362,85 +353,6 @@ def parse_and_chunk_document(
     return records
 
 
-def build_template_context_header(chunk: ChunkRecord, model: EquipmentModelSpec) -> str:
-    """Deterministic Anthropic-style situating header (zero API cost fallback)."""
-    doc_label = "Spare Parts Catalog" if chunk.doc_type == "parts_catalog" else "Operating & Service Manual"
-    parts_note = ""
-    if chunk.part_numbers:
-        sample = ", ".join(chunk.part_numbers[:8])
-        parts_note = f" OEM part numbers listed: {sample}."
-    safety_note = " Contains technician safety/lockout warnings." if chunk.has_safety_warning else ""
-    return (
-        f"[Context: {model.manufacturer} {model.model_name} — {doc_label} ({chunk.doc_title}, p. {chunk.page_number}). "
-        f"Section: {chunk.section_title} | Subsystem: {chunk.subsystem.replace('_', ' ')}. "
-        f"Architecture: {model.architecture}.{parts_note}{safety_note}]"
-    )
-
-
-def enrich_with_contextual_headers(
-    chunks: list[ChunkRecord],
-    settings: Settings,
-    mode: str = "auto",
-) -> list[ChunkRecord]:
-    """Attach Anthropic-style Contextual Retrieval headers with JSON disk caching.
-
-    mode:
-      - "template": fast deterministic situating headers (zero API calls)
-      - "llm": use configured LLM (requires LLM_API_KEY)
-      - "auto": use LLM when LLM_API_KEY is set, otherwise template
-    """
-    settings.processed_dir.mkdir(parents=True, exist_ok=True)
-    cache_path = settings.context_cache_path
-    cache: dict[str, str] = {}
-    if cache_path.exists():
-        cache = json.loads(cache_path.read_text(encoding="utf-8"))
-
-    manifest_map = load_manifest().by_id()
-    llm = LLMClient(settings)
-    use_llm = (mode == "llm" or (mode == "auto" and llm.enabled)) and llm.enabled
-    effective_mode = "llm" if use_llm else "template"
-    logger.info("Contextual Retrieval mode: %s (cache entries: %d)", effective_mode, len(cache))
-
-    cache_dirty = False
-    for chunk in chunks:
-        digest = hashlib.sha256(
-            f"{effective_mode}:{chunk.chunk_id}:{chunk.raw_text}".encode()
-        ).hexdigest()[:24]
-        if digest in cache:
-            chunk.context_header = cache[digest]
-            continue
-
-        model = manifest_map[chunk.model_id]
-        header: str | None = None
-        if use_llm:
-            system_prompt = (
-                "You create concise Contextual Retrieval headers for commercial espresso equipment documentation. "
-                "Return 2 crisp sentences situating the excerpt: exact manufacturer, model, document type, "
-                "subsystem/assembly, and any critical part numbers or procedures. Do not add bullet points."
-            )
-            user_prompt = (
-                f"Document: {chunk.doc_title} (page {chunk.page_number})\n"
-                f"Equipment: {model.manufacturer} {model.model_name} ({model.architecture})\n"
-                f"Section: {chunk.section_title}\n"
-                f"Excerpt:\n{chunk.raw_text[:1200]}"
-            )
-            llm_out = llm.complete(system_prompt, user_prompt, temperature=0.0, max_tokens=140)
-            if llm_out:
-                header = f"[Context: {llm_out}]"
-
-        if not header:
-            header = build_template_context_header(chunk, model)
-
-        chunk.context_header = header
-        cache[digest] = header
-        cache_dirty = True
-
-    if cache_dirty:
-        cache_path.write_text(json.dumps(cache, indent=2), encoding="utf-8")
-
-    return chunks
-
-
 def get_qdrant_client(settings: Settings | None = None) -> QdrantClient:
     cfg = settings or get_settings()
     if cfg.qdrant_url:
@@ -471,9 +383,8 @@ def _recreate_hybrid_collection(
 def index_chunks_to_qdrant(
     chunks: list[ChunkRecord],
     settings: Settings,
-    build_naive_baseline: bool = True,
 ) -> None:
-    """Embed and upsert chunks into local Qdrant (both contextual & naive ablation collections)."""
+    """Embed and upsert chunks (dense + BM25 sparse vectors) into local Qdrant."""
     logger.info("Loading local FastEmbed ONNX models (%s + %s)...", settings.dense_model, settings.sparse_model)
     dense_embedder = TextEmbedding(model_name=settings.dense_model)
     sparse_embedder = SparseTextEmbedding(model_name=settings.sparse_model)
@@ -483,44 +394,37 @@ def index_chunks_to_qdrant(
     dense_dim = len(probe_vec)
 
     client = get_qdrant_client(settings)
+    collection_name = settings.collection_name
+    logger.info("Embedding & indexing %d chunks into '%s'...", len(chunks), collection_name)
+    _recreate_hybrid_collection(client, collection_name, dense_dim)
 
-    def _upsert_collection(collection_name: str, texts: list[str]) -> None:
-        logger.info("Embedding & indexing %d chunks into '%s'...", len(chunks), collection_name)
-        _recreate_hybrid_collection(client, collection_name, dense_dim)
+    batch_size = 32
+    texts = [c.raw_text for c in chunks]
+    for start in range(0, len(chunks), batch_size):
+        batch_chunks = chunks[start : start + batch_size]
+        batch_texts = texts[start : start + batch_size]
 
-        batch_size = 32
-        for start in range(0, len(chunks), batch_size):
-            batch_chunks = chunks[start : start + batch_size]
-            batch_texts = texts[start : start + batch_size]
+        dense_vecs = list(dense_embedder.embed(batch_texts, batch_size=batch_size))
+        sparse_vecs = list(sparse_embedder.embed(batch_texts, batch_size=batch_size))
 
-            dense_vecs = list(dense_embedder.embed(batch_texts, batch_size=batch_size))
-            sparse_vecs = list(sparse_embedder.embed(batch_texts, batch_size=batch_size))
-
-            points = []
-            for chunk, d_vec, s_vec in zip(batch_chunks, dense_vecs, sparse_vecs, strict=True):
-                points.append(
-                    models.PointStruct(
-                        id=chunk.chunk_id,
-                        vector={
-                            "dense": d_vec.tolist(),
-                            "bm25": models.SparseVector(
-                                indices=s_vec.indices.tolist(),
-                                values=s_vec.values.tolist(),
-                            ),
-                        },
-                        payload=chunk.to_payload(),
-                    )
+        points = []
+        for chunk, d_vec, s_vec in zip(batch_chunks, dense_vecs, sparse_vecs, strict=True):
+            points.append(
+                models.PointStruct(
+                    id=chunk.chunk_id,
+                    vector={
+                        "dense": d_vec.tolist(),
+                        "bm25": models.SparseVector(
+                            indices=s_vec.indices.tolist(),
+                            values=s_vec.values.tolist(),
+                        ),
+                    },
+                    payload=chunk.to_payload(),
                 )
-            client.upsert(collection_name=collection_name, points=points)
-            if (start + batch_size) % 256 == 0 or start + batch_size >= len(chunks):
-                logger.info("  Upserted %d / %d into %s", min(start + batch_size, len(chunks)), len(chunks), collection_name)
-
-    # 1. Contextual collection (Contextual Retrieval headers prepended before Dense & BM25)
-    _upsert_collection(settings.collection_contextual, [c.contextual_text for c in chunks])
-
-    # 2. Naive baseline collection (exact same chunk IDs, raw text only, for clean ablation)
-    if build_naive_baseline:
-        _upsert_collection(settings.collection_naive, [c.raw_text for c in chunks])
+            )
+        client.upsert(collection_name=collection_name, points=points)
+        if (start + batch_size) % 256 == 0 or start + batch_size >= len(chunks):
+            logger.info("  Upserted %d / %d into %s", min(start + batch_size, len(chunks)), len(chunks), collection_name)
 
     # Persist lightweight corpus stats for UI & API
     stats = {
@@ -558,9 +462,7 @@ def index_chunks_to_qdrant(
 
 
 def run_ingestion(
-    contextual_mode: str = "auto",
     models_filter: set[str] | None = None,
-    build_naive_baseline: bool = True,
 ) -> list[ChunkRecord]:
     settings = get_settings()
     manifest = load_manifest()
@@ -574,44 +476,27 @@ def run_ingestion(
             chunks = parse_and_chunk_document(pdf_paths[doc.doc_id], model, doc, settings)
             all_chunks.extend(chunks)
 
-    all_chunks = enrich_with_contextual_headers(all_chunks, settings, mode=contextual_mode)
-
     # Save parsed chunks summary for fast inspection/debugging
     settings.processed_dir.mkdir(parents=True, exist_ok=True)
     with open(settings.processed_dir / "chunks.jsonl", "w", encoding="utf-8") as f:
         for c in all_chunks:
             f.write(json.dumps(c.to_payload()) + "\n")
 
-    index_chunks_to_qdrant(all_chunks, settings, build_naive_baseline=build_naive_baseline)
+    index_chunks_to_qdrant(all_chunks, settings)
     return all_chunks
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Ingest OEM espresso manuals & parts catalogs into Qdrant.")
     parser.add_argument(
-        "--contextual-mode",
-        choices=["auto", "template", "llm"],
-        default="auto",
-        help="Contextual Retrieval header strategy (default: auto)",
-    )
-    parser.add_argument(
         "--models",
         nargs="*",
         default=None,
         help="Optional subset of model_ids to ingest (default: all 8 models)",
     )
-    parser.add_argument(
-        "--skip-naive",
-        action="store_true",
-        help="Skip building the naive baseline collection used by eval/evaluate.py",
-    )
     args = parser.parse_args()
     models_filter = set(args.models) if args.models else None
-    run_ingestion(
-        contextual_mode=args.contextual_mode,
-        models_filter=models_filter,
-        build_naive_baseline=not args.skip_naive,
-    )
+    run_ingestion(models_filter=models_filter)
 
 
 if __name__ == "__main__":

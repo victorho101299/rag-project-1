@@ -177,8 +177,7 @@ def generate_answer(query: str, trace: RetrievalTrace, llm: LLMClient) -> Answer
         for idx, c in enumerate(trace.results, start=1):
             doc_tag = "Parts Catalog" if c.doc_type == "parts_catalog" else "Manual"
             header = f"--- Source {idx}: [{c.manufacturer} {c.model_name} — {doc_tag}, p. {c.page_number}] ({c.section_title}) ---"
-            body = f"{c.context_header}\n{c.raw_text}" if c.context_header else c.raw_text
-            context_blocks.append(f"{header}\n{body}")
+            context_blocks.append(f"{header}\n{c.raw_text}")
 
         user_prompt = (
             f"Technician Question: {query}\n\n"

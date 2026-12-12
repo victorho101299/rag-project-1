@@ -20,8 +20,8 @@ class AskRequest(BaseModel):
         description="Optional model_id to force filtering, or 'auto' for automatic equipment routing",
     )
     preset: str = Field(
-        default="v5_full",
-        description="Ablation preset: v1_naive_dense, v2_hybrid, v3_contextual, v4_multi_query, or v5_full",
+        default="v4_full",
+        description="Ablation preset: v1_naive_dense, v2_hybrid, v3_multi_query, or v4_full",
     )
     top_k: int = Field(default=5, ge=1, le=10)
     include_channel_ranks: bool = Field(
@@ -55,17 +55,14 @@ def health() -> dict[str, Any]:
     settings = app.state.settings
     retriever: BrewOpsRetriever = app.state.retriever
     llm: LLMClient = app.state.llm
-    ctx_exists = retriever.client.collection_exists(settings.collection_contextual)
-    naive_exists = retriever.client.collection_exists(settings.collection_naive)
-    ctx_count = retriever.client.count(settings.collection_contextual).count if ctx_exists else 0
-    naive_count = retriever.client.count(settings.collection_naive).count if naive_exists else 0
+    col_exists = retriever.client.collection_exists(settings.collection_name)
+    col_count = retriever.client.count(settings.collection_name).count if col_exists else 0
     return {
-        "status": "ok" if ctx_count > 0 else "not_indexed",
+        "status": "ok" if col_count > 0 else "not_indexed",
         "llm_mode": "llm" if llm.enabled else "extractive_fallback",
         "llm_model": settings.llm_model if llm.enabled else None,
         "collections": {
-            settings.collection_contextual: ctx_count,
-            settings.collection_naive: naive_count,
+            settings.collection_name: col_count,
         },
         "models_config": {
             "dense": settings.dense_model,
@@ -111,7 +108,6 @@ def ask(req: AskRequest) -> dict[str, Any]:
     cfg = PipelineConfig(
         name=base_cfg.name,
         use_hybrid=base_cfg.use_hybrid,
-        use_contextual=base_cfg.use_contextual,
         use_routing=base_cfg.use_routing,
         use_multi_query=base_cfg.use_multi_query,
         use_reranker=base_cfg.use_reranker,

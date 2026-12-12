@@ -1,7 +1,7 @@
 [project]
 name = "brewops-rag"
 version = "0.1.0"
-description = "Multi-Model Commercial Espresso Equipment Troubleshooting & Parts Assistant (Hybrid Search, Contextual Retrieval, Multi-Query, Cross-Encoder Reranking)"
+description = "Multi-Model Commercial Espresso Equipment Troubleshooting & Parts Assistant (Hybrid Search, Multi-Query, Cross-Encoder Reranking)"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

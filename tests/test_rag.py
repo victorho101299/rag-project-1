@@ -99,14 +99,14 @@ def test_eval_metrics_calculation() -> None:
             doc_type="parts_catalog", model_id="lm_linea_classic_s", manufacturer="La Marzocco",
             model_name="Linea Classic S", page_number=4, section_title="Panel",
             subsystem="cabinet_frame", part_numbers=["C.1.580.2"], has_safety_warning=False,
-            raw_text="C.1.580.2 PANEL MAIN SWITCH LINEA S 2GR", context_header="",
+            raw_text="C.1.580.2 PANEL MAIN SWITCH LINEA S 2GR",
         ),
         RetrievedChunk(
             chunk_id="2", doc_id="lm_linea_pb_parts", doc_title="Linea PB Parts",
             doc_type="parts_catalog", model_id="lm_linea_pb", manufacturer="La Marzocco",
             model_name="Linea PB", page_number=5, section_title="Panel",
             subsystem="cabinet_frame", part_numbers=["C.1.218.2"], has_safety_warning=False,
-            raw_text="C.1.218.2 PANEL SWITCH LINEA PB", context_header="",
+            raw_text="C.1.218.2 PANEL SWITCH LINEA PB",
         ),
     ]
     case = {
@@ -145,7 +145,7 @@ def test_fastapi_endpoints_smoke() -> None:
             "/ask",
             json={
                 "query": "What is La Marzocco Linea Classic S part number C.1.580.2?",
-                "preset": "v5_full",
+                "preset": "v4_full",
             },
         )
         assert r_ask.status_code == 200

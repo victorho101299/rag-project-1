@@ -28,8 +28,7 @@ class Settings(BaseSettings):
     # Qdrant storage (embedded local disk by default; optional remote URL)
     qdrant_url: str = ""
     qdrant_path: str = str(PROJECT_ROOT / "qdrant_data")
-    collection_contextual: str = "espresso_contextual"
-    collection_naive: str = "espresso_naive"
+    collection_name: str = "espresso_chunks"
 
     # Local ONNX retrieval & reranking models (FastEmbed)
     dense_model: str = "BAAI/bge-small-en-v1.5"
@@ -47,7 +46,6 @@ class Settings(BaseSettings):
     manifest_path: Path = PROJECT_ROOT / "data" / "manifest.yaml"
     raw_dir: Path = PROJECT_ROOT / "data" / "raw"
     processed_dir: Path = PROJECT_ROOT / "data" / "processed"
-    context_cache_path: Path = PROJECT_ROOT / "data" / "processed" / "context_cache.json"
     eval_golden_path: Path = PROJECT_ROOT / "eval" / "golden_set.jsonl"
     eval_results_path: Path = PROJECT_ROOT / "eval" / "results.json"
 
