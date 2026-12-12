@@ -1,0 +1,158 @@
+# Verified public OEM operating/service manuals and spare parts catalogs
+# across 8 commercial espresso machine models and 3 manufacturers (16 PDFs).
+
+models:
+  - model_id: lm_linea_classic_s
+    manufacturer: La Marzocco
+    model_name: Linea Classic S
+    aliases:
+      - linea classic s
+      - linea classic
+      - linea s
+      - man.29.1
+    architecture: Dual-boiler saturated groups, PID brew boiler, volumetric AV / semi-auto EE
+    documents:
+      - doc_id: lm_linea_classic_s_manual
+        doc_type: operating_manual
+        title: La Marzocco Linea Classic S Operating Manual (MAN.29.1 V1.0)
+        url: https://lamarzoccousa.com/wp-content/uploads/2025/07/MAN.29.1_LINEA_EN_V1.0_ONLINE-1-1.pdf
+      - doc_id: lm_linea_classic_s_parts
+        doc_type: parts_catalog
+        title: La Marzocco Linea Classic S Parts Catalog (V1.0)
+        url: https://lamarzoccousa.com/wp-content/uploads/2025/07/Linea-Classic-S_Parts_Catalog_V1.0-min.pdf
+
+  - model_id: lm_linea_pb
+    manufacturer: La Marzocco
+    model_name: Linea PB
+    aliases:
+      - linea pb
+      - lineapb
+      - linea pb av
+      - linea pb mp
+      - man.10.1
+    architecture: Dual-boiler saturated groups, dual PID, digital display, AV/MP/ABR scales
+    documents:
+      - doc_id: lm_linea_pb_manual
+        doc_type: operating_manual
+        title: La Marzocco Linea PB Operating Manual (MAN.10.1.03 V4.1)
+        url: https://lamarzoccousa.com/wp-content/uploads/2021/03/MAN.10.1.03_LINEAPB_EN_V4.1_ONLINE-1.pdf
+      - doc_id: lm_linea_pb_parts
+        doc_type: parts_catalog
+        title: La Marzocco Linea PB Parts Catalog (V3.4)
+        url: https://lamarzoccousa.com/wp-content/uploads/2025/07/LineaPB_Parts_Catalog_V3.4-min.pdf
+
+  - model_id: lm_gs3
+    manufacturer: La Marzocco
+    model_name: GS3
+    aliases:
+      - gs3
+      - gs/3
+      - gs3 av
+      - gs3 mp
+      - man.2.1
+    architecture: Single-group dual-boiler saturated group, internal water reservoir or plumb-in, AV/MP
+    documents:
+      - doc_id: lm_gs3_manual
+        doc_type: operating_manual
+        title: La Marzocco GS3 Operating Manual (MAN.2.1.02 V2.0)
+        url: https://lamarzoccousa.com/wp-content/uploads/2020/03/MAN.2.1.02_GS3_EN_V2.0_ONLINE.pdf
+      - doc_id: lm_gs3_parts
+        doc_type: parts_catalog
+        title: La Marzocco GS3 Parts Catalog (V3.4)
+        url: https://lamarzoccousa.com/wp-content/uploads/2025/03/GS3_Parts_Catalog_V3.4_Color-min.pdf
+
+  - model_id: lm_strada_s
+    manufacturer: La Marzocco
+    model_name: Strada S
+    aliases:
+      - strada s
+      - strada-s
+      - strada
+      - man.32.1
+    architecture: Independent per-group coffee boilers, proportional solenoid valves, exposed saturated groups
+    documents:
+      - doc_id: lm_strada_s_manual
+        doc_type: operating_manual
+        title: La Marzocco Strada S Operating Manual (MAN.32.1 V1.1)
+        url: https://lamarzoccousa.com/wp-content/uploads/2025/08/MAN.32.1_STRADA-S_EN_V1.1_ONLINE-min.pdf
+      - doc_id: lm_strada_s_parts
+        doc_type: parts_catalog
+        title: La Marzocco Strada S Parts Catalog (V1.0)
+        url: https://lamarzoccousa.com/wp-content/uploads/2025/07/Strada_S_Parts_Catalog_V1.0.pdf
+
+  - model_id: ns_appia_life
+    manufacturer: Nuova Simonelli
+    model_name: Appia Life
+    aliases:
+      - appia life
+      - appia life xt
+      - appia life 2gr
+      - appia life 3gr
+      - appia
+    architecture: Heat-exchanger commercial boiler, SIS soft infusion system, volumetric V / semi-auto S / XT
+    documents:
+      - doc_id: ns_appia_life_manual
+        doc_type: operating_manual
+        title: Nuova Simonelli Appia Life 2-3GR User Manual
+        url: https://www.simonelliusa.com/PDFs/Appia%20Life/2-3gr%20User%20Manual.pdf
+      - doc_id: ns_appia_life_parts
+        doc_type: parts_catalog
+        title: Nuova Simonelli Appia Life 2-3GR Spare Parts Catalog
+        url: https://www.simonelliusa.com/PDFs/Appia%20Life/APPIA%20LIFE%202-3GR%20Spare%20Parts.pdf
+
+  - model_id: ns_aurelia_wave
+    manufacturer: Nuova Simonelli
+    model_name: Aurelia Wave
+    aliases:
+      - aurelia wave
+      - aurelia wave s
+      - aurelia wave v
+      - aurelia
+    architecture: Commercial heat-exchanger / volumetric with Smart Water Technology, Auto-Purge, Easycream
+    documents:
+      - doc_id: ns_aurelia_wave_manual
+        doc_type: operating_manual
+        title: Nuova Simonelli Aurelia Wave S/V Operating Manual
+        url: https://www.simonelliusa.com/PDFs/Aurelia%20Wave/Aurelia-Wave-Manual-Vol-Semi.pdf
+      - doc_id: ns_aurelia_wave_parts
+        doc_type: parts_catalog
+        title: Nuova Simonelli Aurelia Wave Spare Parts Catalog
+        url: https://www.espressomechanics.com.au/wp-content/uploads/2021/11/Nuova_Simonelli_Aurelia_Wave_Spare_Parts.pdf
+
+  - model_id: rancilio_classe_5
+    manufacturer: Rancilio
+    model_name: Classe 5 USB
+    aliases:
+      - classe 5 usb
+      - classe 5
+      - c5usb
+      - rancilio classe 5
+    architecture: Heat-exchanger boiler, Hydro Hub, C-Lever steam valve, Steady Brew / USB volumetric control
+    documents:
+      - doc_id: rancilio_classe_5_manual
+        doc_type: operating_manual
+        title: Rancilio Classe 5 User Manual (2022-04)
+        url: https://www.ranciliogroupna.com/wp-content/uploads/2022/06/46900307_UM_Classe5_-_2022-04.pdf
+      - doc_id: rancilio_classe_5_parts
+        doc_type: parts_catalog
+        title: Rancilio Classe 5 USB Spare Parts Catalog (v.99)
+        url: https://www.ranciliogroupna.com/wp-content/uploads/2021/06/Classe5USB_PartsCatalog-05-2021.pdf
+
+  - model_id: rancilio_classe_7
+    manufacturer: Rancilio
+    model_name: Classe 7 USB
+    aliases:
+      - classe 7 usb
+      - classe 7
+      - c7usb
+      - rancilio classe 7
+    architecture: Heat-exchanger boiler with digital display, iSteam option, C-Lever, USB volumetric control
+    documents:
+      - doc_id: rancilio_classe_7_manual
+        doc_type: operating_manual
+        title: Rancilio Classe 7 User Manual (2025-02)
+        url: https://www.ranciliogroupna.com/wp-content/uploads/2025/08/Manual-User-Classe-7-2025-02-EN.pdf
+      - doc_id: rancilio_classe_7_parts
+        doc_type: parts_catalog
+        title: Rancilio Classe 7 USB Spare Parts Catalog (2021-05)
+        url: https://www.ranciliogroupna.com/wp-content/uploads/2021/08/Classe7USB_16_PartsCatalog-05-2021-LR.pdf

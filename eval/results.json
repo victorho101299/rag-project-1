@@ -1,0 +1,299 @@
+{
+  "total_queries": 30,
+  "in_scope_queries": 26,
+  "out_of_scope_queries": 4,
+  "summary": [
+    {
+      "preset_id": "v1_naive_dense",
+      "stage": "1. Naive Dense",
+      "hit_at_5": 0.3077,
+      "mrr_at_5": 0.2308,
+      "part_lookup_hit_at_5": 0.1111,
+      "wrong_model_rate": 0.4385,
+      "abstention_accuracy": 0.0,
+      "avg_latency_ms": 43.9,
+      "category_hit_at_5": {
+        "exact_part_lookup": 0.1111,
+        "single_model_troubleshooting": 0.6,
+        "cross_model_comparison": 0.0,
+        "colloquial_symptom": 0.3333
+      }
+    },
+    {
+      "preset_id": "v2_hybrid",
+      "stage": "2. + Hybrid (Dense + BM25)",
+      "hit_at_5": 0.6923,
+      "mrr_at_5": 0.5994,
+      "part_lookup_hit_at_5": 0.8889,
+      "wrong_model_rate": 0.4538,
+      "abstention_accuracy": 0.0,
+      "avg_latency_ms": 154.6,
+      "category_hit_at_5": {
+        "exact_part_lookup": 0.8889,
+        "single_model_troubleshooting": 0.7,
+        "cross_model_comparison": 0.25,
+        "colloquial_symptom": 0.6667
+      }
+    },
+    {
+      "preset_id": "v3_contextual",
+      "stage": "3. + Contextual Retrieval",
+      "hit_at_5": 0.9231,
+      "mrr_at_5": 0.7897,
+      "part_lookup_hit_at_5": 1.0,
+      "wrong_model_rate": 0.2538,
+      "abstention_accuracy": 0.0,
+      "avg_latency_ms": 154.9,
+      "category_hit_at_5": {
+        "exact_part_lookup": 1.0,
+        "single_model_troubleshooting": 1.0,
+        "cross_model_comparison": 0.5,
+        "colloquial_symptom": 1.0
+      }
+    },
+    {
+      "preset_id": "v4_multi_query",
+      "stage": "4. + Multi-Query & Routing",
+      "hit_at_5": 0.9231,
+      "mrr_at_5": 0.8058,
+      "part_lookup_hit_at_5": 1.0,
+      "wrong_model_rate": 0.0,
+      "abstention_accuracy": 0.75,
+      "avg_latency_ms": 690.1,
+      "category_hit_at_5": {
+        "exact_part_lookup": 1.0,
+        "single_model_troubleshooting": 1.0,
+        "cross_model_comparison": 0.5,
+        "colloquial_symptom": 1.0
+      }
+    },
+    {
+      "preset_id": "v5_full",
+      "stage": "5. + Cross-Encoder Rerank (Full)",
+      "hit_at_5": 0.9615,
+      "mrr_at_5": 0.8635,
+      "part_lookup_hit_at_5": 1.0,
+      "wrong_model_rate": 0.0,
+      "abstention_accuracy": 1.0,
+      "avg_latency_ms": 3525.1,
+      "category_hit_at_5": {
+        "exact_part_lookup": 1.0,
+        "single_model_troubleshooting": 1.0,
+        "cross_model_comparison": 0.75,
+        "colloquial_symptom": 1.0
+      }
+    }
+  ],
+  "per_query_comparison": [
+    {
+      "ID": "Q01",
+      "Category": "exact_part_lookup",
+      "Query": "What component is La Marzocco Linea Classic S part number C.1.580.2?",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q02",
+      "Category": "exact_part_lookup",
+      "Query": "Look up La Marzocco Linea PB part code LAD070/V in the parts catalog.",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q03",
+      "Category": "exact_part_lookup",
+      "Query": "What is part number F.1.018.01 on the La Marzocco GS3?",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q04",
+      "Category": "exact_part_lookup",
+      "Query": "What is the OEM part number for the Strada S keypad with programming buttons?",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q05",
+      "Category": "exact_part_lookup",
+      "Query": "Identify Nuova Simonelli Aurelia Wave part number 04100027.",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q06",
+      "Category": "exact_part_lookup",
+      "Query": "What component matches Nuova Simonelli Aurelia Wave SKU 03003682?",
+      "Naive Dense": "HIT (#2)",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q07",
+      "Category": "exact_part_lookup",
+      "Query": "What is the OEM part code for the 14g two-coffee filter basket on the Nuova Simonelli Appia Life?",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q08",
+      "Category": "exact_part_lookup",
+      "Query": "What are the Rancilio Classe 7 USB part numbers for the 120V and 230V Hydro Hub?",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q09",
+      "Category": "exact_part_lookup",
+      "Query": "Identify Rancilio Classe 5 USB spare part 10060188 and its spring 32210001.",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q10",
+      "Category": "single_model_troubleshooting",
+      "Query": "What water supply pressure range and fuse rating are required for the La Marzocco Linea PB?",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q11",
+      "Category": "single_model_troubleshooting",
+      "Query": "What does the Autofill In Progress message mean on a La Marzocco Linea PB?",
+      "Naive Dense": "HIT (#1)",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q12",
+      "Category": "single_model_troubleshooting",
+      "Query": "What are the ambient room temperature limits for installing a La Marzocco Linea Classic S?",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q13",
+      "Category": "single_model_troubleshooting",
+      "Query": "How do you clean the brew groups and drain wells on a La Marzocco Linea Classic S?",
+      "Naive Dense": "HIT (#2)",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q14",
+      "Category": "single_model_troubleshooting",
+      "Query": "Why does a La Marzocco GS3 display a flowmeter or steam boiler full-signal troubleshooting error?",
+      "Naive Dense": "HIT (#1)",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q15",
+      "Category": "single_model_troubleshooting",
+      "Query": "What mandatory maintenance checks should a technician perform on a La Marzocco Strada S?",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q16",
+      "Category": "single_model_troubleshooting",
+      "Query": "What is the maximum inlet water pressure and minimum storage temperature for a Nuova Simonelli Appia Life?",
+      "Naive Dense": "HIT (#2)",
+      "Full Pipeline": "HIT (#2)"
+    },
+    {
+      "ID": "Q17",
+      "Category": "single_model_troubleshooting",
+      "Query": "How do you perform a blind filter group cleaning cycle on a Nuova Simonelli Aurelia Wave?",
+      "Naive Dense": "HIT (#2)",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q18",
+      "Category": "single_model_troubleshooting",
+      "Query": "How do you program coffee doses on a Rancilio Classe 5 USB and which group should you start with?",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#2)"
+    },
+    {
+      "ID": "Q19",
+      "Category": "single_model_troubleshooting",
+      "Query": "How do you enable automatic iSteam purge or set the CL cleaning warning timer on a Rancilio Classe 7 USB?",
+      "Naive Dense": "HIT (#1)",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q20",
+      "Category": "cross_model_comparison",
+      "Query": "Compare the inlet water supply pressure limits between the La Marzocco Linea PB and Nuova Simonelli Appia Life.",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#4)"
+    },
+    {
+      "ID": "Q21",
+      "Category": "cross_model_comparison",
+      "Query": "Compare the 3-way solenoid valve part numbers between the Nuova Simonelli Aurelia Wave and Rancilio Classe 7 USB.",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "MISS"
+    },
+    {
+      "ID": "Q22",
+      "Category": "cross_model_comparison",
+      "Query": "Compare the group head cleaning cycle procedures for the La Marzocco Strada S and Rancilio Classe 5 USB.",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q23",
+      "Category": "cross_model_comparison",
+      "Query": "Compare the heating element gasket parts for the La Marzocco Linea Classic S and La Marzocco GS3.",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q24",
+      "Category": "colloquial_symptom",
+      "Query": "My GS3 says the tank is out of water while filling the boilers on startup \u2014 what's happening?",
+      "Naive Dense": "HIT (#1)",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q25",
+      "Category": "colloquial_symptom",
+      "Query": "Our Rancilio Classe 5 won't boot up and espresso barely drips through the portafilter \u2014 what should we check first?",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#5)"
+    },
+    {
+      "ID": "Q26",
+      "Category": "colloquial_symptom",
+      "Query": "Need the cool-touch no-burn steam wand and tip part codes for a Strada S.",
+      "Naive Dense": "MISS",
+      "Full Pipeline": "HIT (#1)"
+    },
+    {
+      "ID": "Q27",
+      "Category": "out_of_scope",
+      "Query": "What is the group head gasket part number for a Slayer Steam EP?",
+      "Naive Dense": "FAIL (Hallucinated)",
+      "Full Pipeline": "PASS (Refused)"
+    },
+    {
+      "ID": "Q28",
+      "Category": "out_of_scope",
+      "Query": "How do I reset the boiler PID error on a Synesso MVP Hydra?",
+      "Naive Dense": "FAIL (Hallucinated)",
+      "Full Pipeline": "PASS (Refused)"
+    },
+    {
+      "ID": "Q29",
+      "Category": "out_of_scope",
+      "Query": "What O-ring fits the steam valve of a Breville Dual Boiler?",
+      "Naive Dense": "FAIL (Hallucinated)",
+      "Full Pipeline": "PASS (Refused)"
+    },
+    {
+      "ID": "Q30",
+      "Category": "out_of_scope",
+      "Query": "Look up La Marzocco Linea PB spare part code Z.9.999 in the parts catalog.",
+      "Naive Dense": "FAIL (Hallucinated)",
+      "Full Pipeline": "PASS (Refused)"
+    }
+  ]
+}
