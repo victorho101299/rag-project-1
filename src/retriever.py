@@ -302,7 +302,7 @@ def expand_queries(query: str, routing: RoutingDecision, llm: LLMClient) -> list
             "- parts_query: targets spare-parts catalog assemblies, component names, and OEM part codes."
         )
         user_prompt = f"Equipment: {model_context}\nTechnician query: {query}"
-        parsed = llm.complete_json(system_prompt, user_prompt, temperature=0.1, max_tokens=200)
+        parsed = llm.complete_json(system_prompt, user_prompt, temperature=0.1, max_tokens=600)
         if parsed:
             sub_queries = [query.strip()]
             for key in ("manual_query", "parts_query"):

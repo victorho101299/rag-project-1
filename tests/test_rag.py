@@ -125,6 +125,29 @@ def test_eval_metrics_calculation() -> None:
     assert m_oos["abstention_correct"] is True
 
 
+def test_llm_extract_json_object() -> None:
+    from src.llm import LLMClient
+
+    assert LLMClient._extract_json_object('{"manual_query": "a", "parts_query": "b"}') == {
+        "manual_query": "a",
+        "parts_query": "b",
+    }
+    messy = (
+        "<think>Thinking about espresso valves...</think>\n"
+        'Here is the JSON:\n```json\n{"manual_query": "steam boiler", "parts_query": "safety valve"}\n```'
+    )
+    assert LLMClient._extract_json_object(messy) == {
+        "manual_query": "steam boiler",
+        "parts_query": "safety valve",
+    }
+    prose = 'Sure! {"manual_query": "fuse rating", "parts_query": "F1 2A"} Hope this helps.'
+    assert LLMClient._extract_json_object(prose) == {
+        "manual_query": "fuse rating",
+        "parts_query": "F1 2A",
+    }
+    assert LLMClient._extract_json_object("not json at all") is None
+
+
 def test_fastapi_endpoints_smoke() -> None:
     settings = get_settings()
     if not (settings.processed_dir / "corpus_stats.json").exists():
