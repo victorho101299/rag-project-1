@@ -285,6 +285,45 @@ def expand_queries_rule_based(query: str, routing: RoutingDecision) -> list[str]
     return sub_queries[:3]
 
 
+# Compact function-word sets for cleaning inline multilingual manuals (DE/FR/IT/ES/PT)
+# before scoring with an English-only cross-encoder reranker.
+_EN_FUNC_WORDS = {
+    "the", "and", "for", "with", "that", "this", "from", "are", "not", "use", "can",
+    "to", "of", "in", "on", "by", "or", "is", "be", "at", "as", "if", "when", "any",
+    "press", "hold", "switch", "button", "machine", "water", "steam", "boiler", "group",
+    "coffee", "clean", "wake", "stand", "warning", "note", "check", "verify", "remove",
+}
+_FOREIGN_FUNC_WORDS = {
+    "der", "die", "das", "den", "dem", "des", "ein", "eine", "und", "nicht", "mit", "für",
+    "bei", "von", "zu", "zum", "zur", "oder", "wenn", "als", "nach", "vor", "aus", "auf",
+    "ist", "sind", "werden", "kann", "können", "taste", "drücken", "maschine", "brühgruppe",
+    "pour", "avec", "dans", "les", "une", "pas", "sur", "par", "est", "sont", "plus",
+    "tout", "toute", "nous", "vous", "bouton", "appuyer", "groupe", "tenir", "poussé",
+    "della", "delle", "degli", "per", "con", "non", "nel", "nella", "sul", "sulla",
+    "macchina", "acqua", "caldaia", "vapore", "para", "las", "los", "del", "una", "por",
+    "não", "uma", "com", "dos", "obwohl", "même",
+}
+
+
+def strip_non_english_lines(text: str) -> str:
+    """Remove clearly non-English lines from inline multilingual manual chunks for reranking."""
+    kept: list[str] = []
+    for line in text.splitlines():
+        words = re.findall(r"[a-zA-Zà-üÀ-Ü]{2,}", line.lower())
+        if len(words) < 3:
+            kept.append(line)
+            continue
+        en_hits = sum(1 for w in words if w in _EN_FUNC_WORDS)
+        foreign_hits = sum(1 for w in words if w in _FOREIGN_FUNC_WORDS)
+        if foreign_hits >= 2 and foreign_hits > en_hits:
+            continue
+        if en_hits == 0 and foreign_hits >= 1 and re.search(r"[äöüßéèêëàâùûçôîïñ]", line.lower()):
+            continue
+        kept.append(line)
+    cleaned = "\n".join(kept).strip()
+    return cleaned if len(cleaned) >= 40 else text
+
+
 def expand_queries(query: str, routing: RoutingDecision, llm: LLMClient) -> list[str]:
     """Use LLM for Multi-Query Expansion when configured; otherwise use domain rules."""
     if llm.enabled:
@@ -294,13 +333,19 @@ def expand_queries(query: str, routing: RoutingDecision, llm: LLMClient) -> list
             for m in routing.target_models
             if m in manifest_map
         ) or "commercial espresso machine fleet"
+        omit_rule = (
+            "- Do NOT repeat the manufacturer or model name inside the queries (the search index is already filtered to that model).\n"
+            if routing.target_models
+            else ""
+        )
         system_prompt = (
             "Expand a technician question into 2 short keyword search queries for a RAG system "
             "over OEM espresso machine manuals and spare parts catalogs.\n"
             "Return valid JSON ONLY: {\"manual_query\": \"...\", \"parts_query\": \"...\"}\n"
             "Rules:\n"
             "- Keep each query concise (8 to 15 words of focused keywords; no full sentences or inner quotes).\n"
-            "- manual_query: formal OEM manual terms (subsystems, alarms, pressure/temp specs, cleaning/safety).\n"
+            f"{omit_rule}"
+            "- manual_query: formal OEM manual terms (subsystems, alarms, pressure/temp specs, standby/cleaning/safety).\n"
             "- parts_query: spare-parts catalog assembly names, component names, and any OEM part codes."
         )
         user_prompt = f"Equipment: {model_context}\nTechnician query: {query}"
@@ -607,7 +652,7 @@ class BrewOpsRetriever:
                     stripped = re.sub(r"\s+", " ", stripped).strip(" ?,.-:")
                     if len(stripped) >= 8:
                         rerank_query = stripped
-            docs_for_rerank = [c.raw_text for c in candidates]
+            docs_for_rerank = [strip_non_english_lines(c.raw_text) for c in candidates]
             raw_scores = list(self.reranker.rerank(rerank_query, docs_for_rerank))
             for ch, score in zip(candidates, raw_scores, strict=True):
                 # Give exact SKU matches a strong lift so exact part tables stay on top

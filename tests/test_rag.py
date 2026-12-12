@@ -148,6 +148,20 @@ def test_llm_extract_json_object() -> None:
     assert LLMClient._extract_json_object("not json at all") is None
 
 
+def test_strip_non_english_lines_for_reranking() -> None:
+    from src.retriever import strip_non_english_lines
+
+    trilingual = (
+        "Taste D der linken Brühgruppe für ca. 5 Sek. drücken um Maschine in Standby zu schalten.\n"
+        "Tenir poussé le bouton D du groupe a gauche pour mettre la machine en Stand By.\n"
+        "Hold button D of the left group for 5 sec. to switch machine to stand-by. Wake up machine by pressing any button."
+    )
+    cleaned = strip_non_english_lines(trilingual)
+    assert "Hold button D of the left group" in cleaned
+    assert "Taste D der linken" not in cleaned
+    assert "Tenir poussé le bouton" not in cleaned
+
+
 def test_fastapi_endpoints_smoke() -> None:
     settings = get_settings()
     if not (settings.processed_dir / "corpus_stats.json").exists():

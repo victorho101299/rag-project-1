@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     chunk_overlap_chars: int = 220
     candidate_limit: int = 20
     final_top_k: int = 5
-    rerank_min_score: float = -4.5  # Cross-encoder logit cutoff for out-of-scope abstention
+    rerank_min_score: float = -7.5  # Cross-encoder logit cutoff for out-of-scope abstention
 
     # Paths
     manifest_path: Path = PROJECT_ROOT / "data" / "manifest.yaml"
