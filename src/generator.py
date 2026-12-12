@@ -183,7 +183,7 @@ def generate_answer(query: str, trace: RetrievalTrace, llm: LLMClient) -> Answer
             f"Technician Question: {query}\n\n"
             f"Retrieved OEM Excerpts:\n\n" + "\n\n".join(context_blocks)
         )
-        llm_answer = llm.complete(SYSTEM_PROMPT, user_prompt, temperature=0.1, max_tokens=950)
+        llm_answer = llm.complete(SYSTEM_PROMPT, user_prompt, temperature=0.1, max_tokens=2500)
         if llm_answer:
             return AnswerResponse(
                 answer=llm_answer,

@@ -295,14 +295,16 @@ def expand_queries(query: str, routing: RoutingDecision, llm: LLMClient) -> list
             if m in manifest_map
         ) or "commercial espresso machine fleet"
         system_prompt = (
-            "You expand technician troubleshooting questions into 2 complementary search queries for a RAG system "
+            "Expand a technician question into 2 short keyword search queries for a RAG system "
             "over OEM espresso machine manuals and spare parts catalogs.\n"
-            "Return JSON ONLY: {\"manual_query\": \"...\", \"parts_query\": \"...\"}\n"
-            "- manual_query: uses formal OEM service manual terminology (subsystems, alarms, calibration, safety).\n"
-            "- parts_query: targets spare-parts catalog assemblies, component names, and OEM part codes."
+            "Return valid JSON ONLY: {\"manual_query\": \"...\", \"parts_query\": \"...\"}\n"
+            "Rules:\n"
+            "- Keep each query concise (8 to 15 words of focused keywords; no full sentences or inner quotes).\n"
+            "- manual_query: formal OEM manual terms (subsystems, alarms, pressure/temp specs, cleaning/safety).\n"
+            "- parts_query: spare-parts catalog assembly names, component names, and any OEM part codes."
         )
         user_prompt = f"Equipment: {model_context}\nTechnician query: {query}"
-        parsed = llm.complete_json(system_prompt, user_prompt, temperature=0.1, max_tokens=600)
+        parsed = llm.complete_json(system_prompt, user_prompt, temperature=0.1, max_tokens=2048)
         if parsed:
             sub_queries = [query.strip()]
             for key in ("manual_query", "parts_query"):

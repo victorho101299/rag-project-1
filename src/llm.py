@@ -37,7 +37,7 @@ class LLMClient:
         system_prompt: str,
         user_prompt: str,
         temperature: float = 0.1,
-        max_tokens: int = 900,
+        max_tokens: int = 2048,
         json_mode: bool = False,
     ) -> str | None:
         if not self._client:
@@ -55,7 +55,12 @@ class LLMClient:
             kwargs["response_format"] = {"type": "json_object"}
         try:
             response = self._client.chat.completions.create(**kwargs)
-            content = response.choices[0].message.content
+            choice = response.choices[0]
+            if choice.finish_reason == "length":
+                logger.warning(
+                    "LLM response truncated (finish_reason=length, max_tokens=%d).", max_tokens
+                )
+            content = choice.message.content
             return content.strip() if content else None
         except Exception as exc:
             # Some OpenAI-compatible providers/models reject response_format; retry once without it
@@ -63,7 +68,13 @@ class LLMClient:
                 kwargs.pop("response_format", None)
                 try:
                     response = self._client.chat.completions.create(**kwargs)
-                    content = response.choices[0].message.content
+                    choice = response.choices[0]
+                    if choice.finish_reason == "length":
+                        logger.warning(
+                            "LLM response truncated (finish_reason=length, max_tokens=%d).",
+                            max_tokens,
+                        )
+                    content = choice.message.content
                     return content.strip() if content else None
                 except Exception as retry_exc:
                     logger.warning("LLM completion failed, falling back to local mode: %s", retry_exc)
@@ -104,7 +115,7 @@ class LLMClient:
         system_prompt: str,
         user_prompt: str,
         temperature: float = 0.1,
-        max_tokens: int = 500,
+        max_tokens: int = 2048,
     ) -> dict[str, Any] | None:
         raw = self.complete(
             system_prompt=system_prompt,
@@ -117,5 +128,5 @@ class LLMClient:
             return None
         parsed = self._extract_json_object(raw)
         if parsed is None:
-            logger.warning("Failed to parse JSON from LLM response: %s", raw[:200])
+            logger.warning("Failed to parse JSON from LLM response (len=%d): %s", len(raw), raw[:400])
         return parsed
